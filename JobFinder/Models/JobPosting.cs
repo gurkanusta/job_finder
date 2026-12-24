@@ -25,6 +25,12 @@ public sealed class JobPosting
     /// </summary>
     public string Description { get; init; } = "";
 
+    /// <summary>Yazılım dışı ek kategorinin etiketi ("IT Destek" gibi); yazılım ilanında null.</summary>
+    public string? Category { get; set; }
+
+    /// <summary>Bildirime eklenecek kısa not.</summary>
+    public string? Note { get; set; }
+
     /// <summary>
     /// Opsiyonel ilan tarihi (varsa). Bildirimde/sıralamada kullanılabilir.
     /// </summary>

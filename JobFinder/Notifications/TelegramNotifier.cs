@@ -24,7 +24,7 @@ public sealed class TelegramNotifier
         _dryRun = dryRun;
     }
 
-    public async Task SendJobAsync(JobPosting job, CancellationToken ct)
+    public async Task<bool> SendJobAsync(JobPosting job, CancellationToken ct)
     {
         // Format: [Kaynak] Şirket — Pozisyon, Konum + link
         var header = string.IsNullOrWhiteSpace(job.Company)
@@ -33,20 +33,24 @@ public sealed class TelegramNotifier
         if (!string.IsNullOrWhiteSpace(job.Location))
             header += $", {job.Location}";
 
+        if (job.Category is not null) header = $"🔹 {job.Category}\n{header}";
+
         var text = $"{header}\n{job.Url}";
+        if (job.Note is not null) text += $"\n{job.Note}";
 
         if (_dryRun || !IsConfigured)
         {
             Console.WriteLine($"[DRY-RUN telegram] {text.Replace("\n", " | ")}");
-            return;
+            return true;
         }
 
-        await SendRawAsync(text, ct);
-        // Telegram rate limit'ine takılmamak için mesajlar arası küçük bekleme.
-        await Task.Delay(TimeSpan.FromMilliseconds(400), ct);
+        var sent = await SendRawAsync(text, ct);
+        // Telegram aynı sohbete saniyede ~1 mesaj kabul ediyor.
+        await Task.Delay(TimeSpan.FromMilliseconds(1100), ct);
+        return sent;
     }
 
-    public async Task SendRawAsync(string text, CancellationToken ct)
+    public async Task<bool> SendRawAsync(string text, CancellationToken ct)
     {
         var url = $"https://api.telegram.org/bot{_token}/sendMessage";
         var payload = new
@@ -55,11 +59,20 @@ public sealed class TelegramNotifier
             text,
             disable_web_page_preview = false,
         };
-        using var resp = await _http.PostAsJsonAsync(url, payload, ct);
-        if (!resp.IsSuccessStatusCode)
+        for (var attempt = 1; ; attempt++)
         {
+            using var resp = await _http.PostAsJsonAsync(url, payload, ct);
+            if (resp.IsSuccessStatusCode) return true;
+
+            if ((int)resp.StatusCode == 429 && attempt < 3)
+            {
+                var wait = resp.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(35);
+                await Task.Delay(wait, ct);
+                continue;
+            }
             var body = await resp.Content.ReadAsStringAsync(ct);
             Console.Error.WriteLine($"[Telegram] Gönderim başarısız ({(int)resp.StatusCode}): {body}");
+            return false;
         }
     }
 }

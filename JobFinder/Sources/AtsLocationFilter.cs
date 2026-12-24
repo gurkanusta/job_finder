@@ -47,7 +47,7 @@ public static class AtsLocationFilter
     /// oluyor ve config'teki "istanbul" ile EŞLEŞMİYORDU. Lokasyonda dilbilgisi
     /// doğruluğu değil eşleşme önemli, o yüzden i/ı/İ hepsi 'i'ye katlanır.
     /// </summary>
-    private static string Fold(string s)
+    internal static string Fold(string s)
     {
         var buffer = new System.Text.StringBuilder(s.Length);
         foreach (var ch in s)

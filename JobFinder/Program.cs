@@ -27,6 +27,20 @@ var allSources = new List<IJobSource>
     new LinkedInEmailSource(cfg.LinkedIn),
     new TelegramChannelSource(http, cfg.TelegramChannels),
     new TalentProgramDiscoverySource(http, cfg.TalentDiscovery),
+    // Yazılım dışı roller için ek aramalar. En sonda: hız sınırına takılırsak
+    // yazılım aramaları etkilenmesin.
+    new LinkedInJobsSource(http, new LinkedInJobsConfig
+    {
+        Keywords = cfg.Extra.SearchKeywords,
+        Location = cfg.Extra.Location,
+        MaxPages = cfg.Extra.MaxPages,
+        Filters = cfg.Extra.LinkedInFilters,
+    }, "linkedinjobs-extra"),
+    new KariyerSource(http, new KariyerConfig
+    {
+        Keywords = cfg.Extra.SearchKeywords,
+        MaxPages = cfg.Extra.MaxPages,
+    }, "kariyer-extra"),
 };
 // Config'teki her scrape hedefi ayrı bir kaynak olur (--source kariyer/techcareer/coderspace).
 foreach (var target in cfg.ScrapeTargets)
@@ -53,7 +67,7 @@ Console.WriteLine($"== JobFinder başladı ({DateTimeOffset.Now:yyyy-MM-dd HH:mm
                   $"kaynaklar: {string.Join(", ", sources.Select(s => s.Name))} | dryRun={opts.DryRun} ==");
 
 // ─── Kaynakları çalıştır (her biri izole) ────────────────────────────────────
-using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(10));
+using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(30));
 var collected = new List<JobPosting>();
 foreach (var source in sources)
 {
@@ -92,8 +106,20 @@ var locSkipped = collected.Count - locationFiltered.Count;
 if (locSkipped > 0)
     Console.WriteLine($"Lokasyon filtresiyle elenen (İstanbul dışı): {locSkipped}");
 
-var matched = locationFiltered.Where(j => matcher.IsMatch(j)).ToList();
-Console.WriteLine($"Eşleşen (junior filtresi geçen): {matched.Count} / {locationFiltered.Count}");
+// Başlığı ek kategoriye giren ilan o kategorinin kurallarına tabidir (katı İstanbul,
+// kendi hariç listesi); girmeyenler eskisi gibi yazılım filtresinden geçer.
+var extraMatcher = new ExtraMatcher(cfg.Extra);
+var matched = new List<JobPosting>();
+foreach (var job in locationFiltered)
+{
+    job.Category = extraMatcher.Categorize(job.Title);
+    var ok = job.Category is null
+        ? matcher.IsMatch(job)
+        : !extraMatcher.IsExcludedTitle(job.Title) && ExtraMatcher.IsInLocation(job.Location, locationAllow);
+    if (ok) matched.Add(job);
+}
+Console.WriteLine($"Eşleşen: {matched.Count} / {locationFiltered.Count} " +
+                  $"(yazılım: {matched.Count(j => j.Category is null)}, diğer: {matched.Count(j => j.Category is not null)})");
 
 // Aynı tur içinde tekrar edenleri de temizle.
 var newJobs = new List<JobPosting>();
@@ -119,9 +145,38 @@ var notifier = new TelegramNotifier(http, opts.DryRun);
 if (!notifier.IsConfigured && !opts.DryRun)
     Console.Error.WriteLine("[uyarı] TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID yok — mesaj gönderilemeyecek.");
 
-foreach (var job in newJobs)
+var detail = new JobDetailFetcher(http);
+// Gönderimin kendi süresi var: tarama uzun sürse de bulunan ilanlar yollansın.
+using var sendCts = new CancellationTokenSource(TimeSpan.FromMinutes(40));
+var tooSenior = 0;
+try
 {
-    await notifier.SendJobAsync(job, cts.Token);
+    foreach (var job in newJobs)
+    {
+        if (job.Category is not null)
+        {
+            var description = await detail.FetchDescriptionAsync(job, sendCts.Token);
+            if (extraMatcher.AsksTooMuchExperience(description))
+            {
+                tooSenior++;
+                Console.WriteLine($"[deneyim] elendi ({ExtraMatcher.RequiredYears(description)} yıl): {job.Title} | {job.Url}");
+                MarkSeen(job);
+                continue;
+            }
+            if (description.Length == 0) job.Note = "Deneyim şartı kontrol edilemedi, ilandan bak.";
+        }
+        // Gönderilemeyen ilan işaretlenmez; sonraki turda tekrar denenir.
+        if (await notifier.SendJobAsync(job, sendCts.Token)) MarkSeen(job);
+    }
+}
+catch (OperationCanceledException)
+{
+    Console.Error.WriteLine("[uyarı] gönderim süresi doldu; kalanlar sonraki turda.");
+}
+if (tooSenior > 0) Console.WriteLine($"Deneyim şartı yüzünden elenen: {tooSenior}");
+
+void MarkSeen(JobPosting job)
+{
     store.MarkSeen(job.DedupKey);
     if (job.CrossSourceKey is { } xkey) store.MarkSeen(xkey);
 }

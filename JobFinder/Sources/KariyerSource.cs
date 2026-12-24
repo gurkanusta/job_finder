@@ -28,10 +28,11 @@ public sealed class KariyerSource : IJobSource
     private readonly HttpClient _http;
     private readonly KariyerConfig _cfg;
 
-    public string Name => "kariyer";
+    public string Name { get; }
 
-    public KariyerSource(HttpClient http, KariyerConfig cfg)
+    public KariyerSource(HttpClient http, KariyerConfig cfg, string name = "kariyer")
     {
+        Name = name;
         _http = http;
         _cfg = cfg;
     }

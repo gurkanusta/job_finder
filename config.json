@@ -82,5 +82,28 @@
     "delayMs": 1500
   },
 
+  // Yazılım geliştirme DIŞINDAKİ roller. Sadece İstanbul.
+  "extra": {
+    // İlan metni bundan fazla yıl deneyim istiyorsa gönderilmez.
+    "maxRequiredYears": 2,
+    "location": "Istanbul, Turkey",
+    // Giriş seviyesi + son 7 günün ilanları.
+    "linkedinFilters": "f_E=1%2C2&f_TPR=r604800",
+    "maxPages": 2,
+    "searchKeywords": ["IT destek", "helpdesk", "IT support", "uygulama destek", "yazılım destek", "technical support engineer", "teknik destek mühendisi", "sistem uzman yardımcısı", "network uzman", "NOC", "SAP danışman", "ERP danışman", "veri analisti", "raporlama uzman yardımcısı", "test uzmanı", "QA engineer", "presales"],
+    "excludeKeywords": ["senior", "sr", "lead", "lider", "kıdemli", "manager", "müdür", "yönetmen", "director", "principal", "staff", "architect", "mimar", "expert", "mid", "head", "chief", "L2", "L3", "II", "III", "laboratuvar", "muhasebe", "maliyet"],
+    "categories": [
+      { "label": "Uygulama Destek", "titleKeywords": ["uygulama destek", "application support", "yazılım destek", "software support", "application consultant", "ERP destek"] },
+      { "label": "IT Destek", "titleKeywords": ["IT destek", "IT support", "helpdesk", "help desk", "bilgi işlem destek", "bilgi işlem uzman", "bilgi işlem personel", "bilgi teknolojileri destek", "bilgi teknolojileri uzman", "BT destek", "BT uzman", "IT uzman", "IT specialist", "IT saha", "IT operations technician", "desktop support"] },
+      { "label": "Teknik Destek", "titleKeywords": ["technical support", "teknik destek", "tech support", "support engineer", "destek mühendisi"] },
+      { "label": "Sistem / Network", "titleKeywords": ["sistem uzman", "sistem ve ağ", "sistem ve network", "sistem network", "network ve sistem", "ağ ve sistem", "network uzman", "network engineer", "network operations", "system administrator", "sistem yönetici", "ağ uzman", "veri tabanı yönetimi", "IT operations"] },
+      { "label": "NOC", "titleKeywords": ["NOC", "network operation center", "sistem izleme"] },
+      { "label": "ERP / SAP", "titleKeywords": ["SAP danışman", "SAP consultant", "junior SAP", "SAP junior", "SAP uzman", "SAP support", "ERP danışman", "ERP consultant", "ERP uzman"] },
+      { "label": "Veri / Raporlama", "titleKeywords": ["veri analist", "data analyst", "data analytics", "veri analiti", "raporlama uzman", "raporlama ve analiz", "analiz ve raporlama", "business intelligence", "iş zekası"] },
+      { "label": "Test / QA", "titleKeywords": ["test uzman", "test mühendis", "test engineer", "test analist", "test analiz", "software test", "yazılım test", "software quality", "QA", "tester", "test specialist"] },
+      { "label": "Presales", "titleKeywords": ["presales", "pre-sales", "pre sales", "satış öncesi", "solution consultant", "çözüm danışman"] }
+    ]
+  },
+
   "seenRetentionDays": 60
 }

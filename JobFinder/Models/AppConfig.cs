@@ -42,9 +42,50 @@ public sealed class AppConfig
     [JsonPropertyName("talentDiscovery")]
     public TalentDiscoveryConfig TalentDiscovery { get; set; } = new();
 
+    /// <summary>Yazılım geliştirme dışındaki ek roller.</summary>
+    [JsonPropertyName("extra")]
+    public ExtraConfig Extra { get; set; } = new();
+
     /// <summary>seen-jobs.json'da bir anahtarı kaç gün sonra unutalım (dosya şişmesin).</summary>
     [JsonPropertyName("seenRetentionDays")]
     public int SeenRetentionDays { get; set; } = 60;
+}
+
+public sealed class ExtraConfig
+{
+    /// <summary>İlan metni bundan FAZLA yıl deneyim istiyorsa elenir.</summary>
+    [JsonPropertyName("maxRequiredYears")]
+    public int MaxRequiredYears { get; set; } = 2;
+
+    /// <summary>Başlıkta geçerse ek kategori ilanı elenir.</summary>
+    [JsonPropertyName("excludeKeywords")]
+    public List<string> ExcludeKeywords { get; set; } = new();
+
+    [JsonPropertyName("categories")]
+    public List<ExtraCategory> Categories { get; set; } = new();
+
+    /// <summary>LinkedIn ve Kariyer.net'te bu kelimelerle ek arama yapılır.</summary>
+    [JsonPropertyName("searchKeywords")]
+    public List<string> SearchKeywords { get; set; } = new();
+
+    [JsonPropertyName("location")]
+    public string Location { get; set; } = "Istanbul, Turkey";
+
+    /// <summary>LinkedIn ek arama filtresi (f_E=seviye, f_TPR=ilan yaşı saniye).</summary>
+    [JsonPropertyName("linkedinFilters")]
+    public string LinkedInFilters { get; set; } = "";
+
+    [JsonPropertyName("maxPages")]
+    public int MaxPages { get; set; } = 2;
+}
+
+public sealed class ExtraCategory
+{
+    [JsonPropertyName("label")]
+    public string Label { get; set; } = "";
+
+    [JsonPropertyName("titleKeywords")]
+    public List<string> TitleKeywords { get; set; } = new();
 }
 
 public sealed class MatchingConfig
@@ -189,6 +230,10 @@ public sealed class LinkedInJobsConfig
     /// <summary>Her kelime için taranacak sayfa sayısı (~10 ilan/sayfa, start=0,10,20...).</summary>
     [JsonPropertyName("maxPages")]
     public int MaxPages { get; set; } = 2;
+
+    /// <summary>Arama URL'sine eklenecek ham filtre, ör. "f_E=1%2C2". Boş olabilir.</summary>
+    [JsonPropertyName("filters")]
+    public string Filters { get; set; } = "";
 }
 
 public sealed class LinkedInConfig

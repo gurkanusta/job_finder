@@ -24,6 +24,19 @@ Her kaynak izole çalışır: biri patlarsa diğerleri çalışmaya devam eder.
 
 ---
 
+## Yazılım dışı roller (`config.json` → `extra`)
+
+IT/uygulama/teknik destek, sistem-network, NOC, ERP/SAP, veri-raporlama, test/QA ve presales
+ilanları da taranır; Telegram'da `🔹 <kategori>` etiketiyle gelir.
+
+- **Sadece İstanbul:** lokasyonu boş olan ilan da alınmaz.
+- **Deneyim:** ilan metni `maxRequiredYears` (2) yıldan fazla istiyorsa gönderilmez. Metin
+  alınamazsa ilan "kontrol edilemedi" notuyla gönderilir.
+- **Kategori ekle/çıkar:** `categories` (başlık eşleşmesi) ve `searchKeywords` (LinkedIn/Kariyer araması).
+- Sadece bu aramaları denemek için: `--source linkedinjobs-extra,kariyer-extra --dry-run`
+
+---
+
 ## 1) Telegram bot kurulumu (BotFather)
 
 1. Telegram'da **@BotFather**'a yaz → `/newbot`.

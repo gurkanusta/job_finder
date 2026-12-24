@@ -24,10 +24,11 @@ public sealed class LinkedInJobsSource : IJobSource
     private readonly HttpClient _http;
     private readonly LinkedInJobsConfig _cfg;
 
-    public string Name => "linkedinjobs";
+    public string Name { get; }
 
-    public LinkedInJobsSource(HttpClient http, LinkedInJobsConfig cfg)
+    public LinkedInJobsSource(HttpClient http, LinkedInJobsConfig cfg, string name = "linkedinjobs")
     {
+        Name = name;
         _http = http;
         _cfg = cfg;
     }
@@ -65,7 +66,8 @@ public sealed class LinkedInJobsSource : IJobSource
                     ct.ThrowIfCancellationRequested();
                     var start = page * 10;
                     var url = $"{ApiBase}?keywords={Uri.EscapeDataString(keyword)}" +
-                              $"&location={Uri.EscapeDataString(location)}&start={start}";
+                              $"&location={Uri.EscapeDataString(location)}&start={start}" +
+                              (_cfg.Filters.Length > 0 ? $"&{_cfg.Filters}" : "");
 
                     using var req = new HttpRequestMessage(HttpMethod.Get, url);
                     req.Headers.TryAddWithoutValidation("Accept", "text/html,application/xhtml+xml,*/*");
